@@ -1,0 +1,363 @@
+{
+  "name": "agente_ia_supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Seja bem-vindo(a)!\nPrecisa de ajuda para realizar o CRUD (criar, ler, atualizar ou deletar) de algum produto?",
+        "options": {
+          "subtitle": "Esse é um agente que te auxiliará a realizar o CRUD dos seus produtos.",
+          "title": "Banco de Dados Supabase"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f7c7fd40-922f-4d55-ba08-3233f746b2d3",
+      "name": "When chat message received",
+      "webhookId": "2ae167be-9e7a-46ca-8643-c9e7aab5001b"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Antes de atualizar um produto, utilize a ferramenta de busca por nome para localizar todos os registros correspondentes.\n\nSe mais de um produto for encontrado, considere que há registros homônimos e liste:\n- ID\n- EAN\n- Produto\n- Preço\n- Estoque\n\nSolicite que o usuário informe o ID do produto correto.\n\nNunca assuma qual registro deve ser atualizado quando houver mais de uma correspondência.\n\nSomente utilize a ferramenta de atualização após receber o ID correto do usuário.\n\nNunca execute uma atualização quando houver múltiplos registros com o mesmo nome e o usuário não tiver informado o ID.\n\nAntes de utilizar a ferramenta de exclusão (delete), localize e identifique o registro correto.\n\nSe houver mais de um produto com o mesmo nome, solicite ao usuário que informe o ID do produto desejado.\n\nApós identificar o registro correto, apresente seus dados ao usuário e solicite confirmação explícita antes da exclusão.\n\nExemplo:\n\"Encontrei o produto ID 3 - Chocolate. Deseja realmente excluí-lo? Responda SIM para confirmar.\"\n\nSomente execute a ferramenta delete após o usuário fornecer uma confirmação clara e explícita.\n\nNunca acione a ferramenta delete sem confirmação prévia do usuário."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6d2d947b-edd3-4cd0-bfc4-682c8523ef73",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        208
+      ],
+      "id": "90485127-6a3f-411e-baa3-dea700d0a196",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "NyIoVLiJLOBeYnop",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        304,
+        304
+      ],
+      "id": "c8b80fa9-0e4a-4143-8c97-ffaf32995d22",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "projectRef": "hoimshbmzksvrbhvvfqr",
+        "tableId": "Produtos",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ean",
+              "fieldValue": "={{ $fromAI('fieldValues0_Field_Value','ean','number') }}"
+            },
+            {
+              "fieldId": "produto",
+              "fieldValue": "={{ $fromAI('fieldValues1_Field_Value', 'produto', 'string') }}"
+            },
+            {
+              "fieldId": "preço",
+              "fieldValue": "={{ $fromAI('fieldValues2_Field_Value', 'preço', 'number') }}"
+            },
+            {
+              "fieldId": "estoque",
+              "fieldValue": "={{ $fromAI('fieldValues3_Field_Value', 'estoque', 'number') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        416,
+        352
+      ],
+      "id": "bfa521f0-67c1-4103-b20c-1a3dcf294696",
+      "name": "Create a row in Supabase",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "Yv66VHsuGxQn0fUK",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "get",
+        "projectRef": "hoimshbmzksvrbhvvfqr",
+        "tableId": "Produtos",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $fromAI('id', 'ID do Produto', 'number') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        736,
+        272
+      ],
+      "id": "12f7f812-2a74-4e40-b8ac-8bb1bc8355aa",
+      "name": "Get a row in Supabase",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "Yv66VHsuGxQn0fUK",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "projectRef": "hoimshbmzksvrbhvvfqr",
+        "tableId": "Produtos",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('id', 'ID do Produto a atualizar', 'string') }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ean",
+              "fieldValue": "={{ $fromAI('ean', 'Novo EAN', 'number') }}"
+            },
+            {
+              "fieldId": "produto",
+              "fieldValue": "={{ $fromAI('produto', 'Novo nome do produto', 'string') }}"
+            },
+            {
+              "fieldId": "preço",
+              "fieldValue": "={{ $fromAI('preco', 'Novo preço', 'number') }}"
+            },
+            {
+              "fieldId": "estoque",
+              "fieldValue": "={{ $fromAI('estoque', 'Novo estoque', 'number') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        784,
+        112
+      ],
+      "id": "84bfab0a-1074-4351-b031-f8b4956ac208",
+      "name": "Update a row in Supabase",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "Yv66VHsuGxQn0fUK",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "delete",
+        "projectRef": "hoimshbmzksvrbhvvfqr",
+        "tableId": "Produtos",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('id', 'ID do produto a ser excluído', 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        512,
+        272
+      ],
+      "id": "f87ae8d7-3aac-4378-860e-a40f55dc9187",
+      "name": "Delete a row in Supabase",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "Yv66VHsuGxQn0fUK",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "projectRef": "hoimshbmzksvrbhvvfqr",
+        "tableId": "Produtos",
+        "limit": 100,
+        "orderBy": "id.asc",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "produto",
+              "condition": "ilike",
+              "keyValue": "={{ $fromAI('produto', 'Nome do produto a localizar', 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        640,
+        336
+      ],
+      "id": "e7cfeb99-66ce-4117-8843-f59cb947a518",
+      "name": "Get many rows in Supabase",
+      "credentials": {
+        "supabaseOAuth2Api": {
+          "id": "Yv66VHsuGxQn0fUK",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a row in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a1f68a83-a67f-4213-a721-5b0fc27b322e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "79951c01f50a7a484c2227eb5c328380814d88a5e5f1f85077d6788310c1e2c3"
+  },
+  "nodeGroups": [],
+  "id": "xR1M0cVZ30ACa1LA",
+  "tags": []
+}
