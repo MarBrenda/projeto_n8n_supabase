@@ -1,2 +1,4 @@
 # projeto_n8n_supabase
-Todos os workflows são de cunho educacional e para fins consultativos.
+Os workflows salvos são de cunho educativo e para fins consultivos.
+
+No momento, este repositório guarda apenas um agente de IA cuja finalidade consiste em cadastrar, ler, atualizar e deletar mercadorias. Desenvolvido na plataforma n8n, o agente de IA está integrado a um banco de dados online criado no Supabase, haja vista a necessidade de manter armazenados os produtos cadastrados para a execução das funcionalidades ler, atualizar e apagar, caso o(a) usuário(a) queira. Não só neste projeto, mas também nos próximos, o Copilot IA foi e será uma das principais ferramentas de ajuda usada, principalmente, para a geração de prompts fortes, assertivos e com menor probabilidade de falhas. Também serve constantemente como um monitor que ensina a manusear corretamente uma plataforma, por exemplo, e a resolver alguma situação-problema, algo que faz a diferença na rotina de iniciantes nos estudos de LLM. 
